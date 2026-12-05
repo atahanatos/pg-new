@@ -391,7 +391,7 @@ function criarPainelTopo(menuContainer) {
                 <div style="display:flex; flex-direction:column; gap:2px;">
                     <span style="font-size:13px; font-weight:500; color:#111;">Nomes dos Passageiros</span>
                     <span style="font-size:11px; color:#666;" id="sb-info-desc">
-                        ${mostrarInfoAtivo ? 'Sendo exibidos na lista' : 'Ocultos para focar no bilhete'}
+                        ${mostrarInfoAtivo ? 'Lendo o nome dos bilhetes novos' : 'Nome só aparece depois de baixar'}
                     </span>
                 </div>
                 <div class="sb-toggle-switch ${mostrarInfoAtivo ? 'active' : ''}" id="sb-toggle-info">
@@ -548,7 +548,7 @@ function criarPainelTopo(menuContainer) {
         const infoDesc = div.querySelector('#sb-info-desc');
 
         toggle.classList.toggle('active', mostrarInfoAtivo);
-        infoDesc.textContent = mostrarInfoAtivo ? 'Exibindo nomes dos passageiros' : 'Nomes dos passageiros ocultos';
+        infoDesc.textContent = mostrarInfoAtivo ? 'Lendo o nome dos bilhetes novos' : 'Nome só aparece depois de baixar';
 
         if (mostrarInfoAtivo) {
             const menu = document.querySelector('.master-print-detail');
@@ -750,35 +750,12 @@ function obterChaveCache(item) {
     return textoOriginal.replace(/[^a-zA-Z0-9\- :]/g, '').trim().replace(/:/g, '-') + sufixoRepetido(item);
 }
 
+// Os nomes aparecem só na lista do painel Prigia. Não escreve mais nada dentro
+// da lista "Últimas Impressões" do site; só tira etiquetas de versões antigas.
 function gerenciarLabelNome(item, indexReal) {
-    let labelExistente = item.querySelector('.sb-passenger-name');
-    const chave = obterChaveCache(item);
-    const nomeCacheado = cacheNomes[chave];
-
-    if (mostrarInfoAtivo && nomeCacheado) {
-        if (!labelExistente) {
-            labelExistente = document.createElement('div');
-            labelExistente.className = 'sb-passenger-name';
-            labelExistente.onclick = (e) => e.stopPropagation();
-            labelExistente.onmousedown = (e) => e.stopPropagation();
-            item.insertBefore(labelExistente, item.firstChild);
-        }
-        labelExistente.textContent = `👤 ${nomeCacheado}`;
-        labelExistente.style.display = 'block';
-    } else if (labelExistente) {
-        labelExistente.style.display = mostrarInfoAtivo ? 'block' : 'none';
-        if (mostrarInfoAtivo && !nomeCacheado) {
-            labelExistente.textContent = '⏳ Carregando...';
-        }
-    } else if (mostrarInfoAtivo && !nomeCacheado) {
-        // Criar label placeholder
-        labelExistente = document.createElement('div');
-        labelExistente.className = 'sb-passenger-name';
-        labelExistente.textContent = '⏳ Carregando...';
-        labelExistente.onclick = (e) => e.stopPropagation();
-        labelExistente.onmousedown = (e) => e.stopPropagation();
-        item.insertBefore(labelExistente, item.firstChild);
-    }
+    obterChaveCache(item); // guarda o texto original do item
+    const labelAntigo = item.querySelector('.sb-passenger-name');
+    if (labelAntigo) labelAntigo.remove();
 }
 
 function obterTextoOriginalItem(item) {
