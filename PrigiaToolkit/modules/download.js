@@ -29,10 +29,30 @@ function carregarCacheNomes() {
         return cached ? JSON.parse(cached) : {};
     } catch (e) { return {}; }
 }
+// Junta com o que já está salvo antes de gravar: com o SmartBus aberto em
+// mais de uma aba, cada aba tinha sua cópia e uma apagava os nomes da outra
+// (o bilhete ficava "✓ baixado" mas sem nome).
 function salvarCacheNomes(cache) {
-    localStorage.setItem('sb_cache_nomes', JSON.stringify(cache));
+    const salvo = carregarCacheNomes();
+    const junto = Object.assign(salvo, cache);
+    localStorage.setItem('sb_cache_nomes', JSON.stringify(junto));
+    cacheNomes = junto;
 }
 let cacheNomes = carregarCacheNomes();
+// Outra aba salvou nomes: atualiza a cópia desta aba
+window.addEventListener('storage', (e) => {
+    if (e.key === 'sb_cache_nomes') cacheNomes = carregarCacheNomes();
+});
+
+// Marca como baixado relendo o histórico na hora (mesmo motivo: várias abas)
+function adicionarAoHistorico(chave) {
+    let historico = [];
+    try { historico = JSON.parse(localStorage.getItem('sb_historico_downloads') || '[]'); } catch (e) { }
+    if (!historico.includes(chave)) {
+        historico.push(chave);
+        localStorage.setItem('sb_historico_downloads', JSON.stringify(historico));
+    }
+}
 
 // Configura o PDF.js Worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('lib/pdf.worker.min.js');
@@ -345,9 +365,7 @@ function criarPainelTopo(menuContainer) {
             </div>
 
             <!-- Botão Download -->
-            <button id="sb-btn-download" class="smartbus-btn-action">
-                Baixar Selecionados
-            </button>
+            <button id="sb-btn-download" class="smartbus-btn-action">Baixar Selecionados</button>
 
             <!-- Botão Parar -->
             <button id="sb-btn-parar" style="display:none; width:100%; padding:11px; background:transparent; color:#d93025; border:1.5px solid #f0f0f5; border-radius:10px; font-weight:600; font-size:13px; cursor:pointer; margin-top:4px; transition:all 0.2s ease;">
@@ -988,8 +1006,7 @@ async function executarAutoDownloadGeral(menuContainer) {
                     await baixarArquivo(urlPdf, nomeArquivo, nomePasta);
 
                     // Salva no histórico
-                    historico.push(nomeLimpoParaHistorico);
-                    localStorage.setItem('sb_historico_downloads', JSON.stringify(historico));
+                    adicionarAoHistorico(nomeLimpoParaHistorico);
                 } else {
                     console.warn(`⚠️ Prigia Download: PDF ${i + 1} não carregou, pulando...`);
                     if (statusDiv) statusDiv.textContent = `PDF ${i + 1} não carregou, pulando...`;
@@ -1130,13 +1147,7 @@ async function iniciarDownloadEmMassa() {
 
                     // Add to history so it won't be auto-downloaded next time
                     const nomeLimpoParaHistorico = gerarChaveHistorico(elementoVivo);
-                    const historicoStr = localStorage.getItem('sb_historico_downloads') || "[]";
-                    let historico = [];
-                    try { historico = JSON.parse(historicoStr); } catch (e) { }
-                    if (!historico.includes(nomeLimpoParaHistorico)) {
-                        historico.push(nomeLimpoParaHistorico);
-                        localStorage.setItem('sb_historico_downloads', JSON.stringify(historico));
-                    }
+                    adicionarAoHistorico(nomeLimpoParaHistorico);
                 }
 
                 const btnFechar = document.querySelector('.span-close-lightbox');
