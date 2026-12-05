@@ -214,12 +214,29 @@ function verificarSeTemNovosParaBaixar(menuContainer) {
 // PAINEL DE DOWNLOAD (tela de bilhetes)
 // =================================================================
 
+// z-index para ficar logo acima do cabeçalho do site (e abaixo dos overlays dele).
+// Procura o ancestral mais externo do cabeçalho que tenha z-index próprio.
+function zIndexAcimaDoCabecalho() {
+    let el = document.querySelector('.header-menu-areas');
+    let z = 0;
+    while (el && el !== document.body && el !== document.documentElement) {
+        const cs = getComputedStyle(el);
+        const v = parseInt(cs.zIndex, 10);
+        if (!isNaN(v) && cs.position !== 'static') z = v;
+        el = el.parentElement;
+    }
+    return z + 1;
+}
+
 function criarPainelTopo(menuContainer) {
     const div = document.createElement('div');
     div.id = 'smartbus-controls';
-    // Abinha post-it no topo da tela, presa ao <body> (fora do Angular do site).
+    // Abinha post-it no topo da PÁGINA, presa ao <body> (fora do Angular do site).
+    // position:absolute → rola junto com a página (não fica grudada na tela).
+    // z-index logo acima do cabeçalho do site → a tela de "carregando" do site
+    // (que escurece o cabeçalho) também cobre a abinha, em vez de ela ficar por cima.
     // O visual fica em styles/download.css (#sb-gota e #sb-painel).
-    div.style.cssText = 'position:fixed; top:0; z-index:999998; margin:0; padding:0; background:transparent; border:none; border-radius:0; box-shadow:none;';
+    div.style.cssText = `position:absolute; top:0; z-index:${zIndexAcimaDoCabecalho()}; margin:0; padding:0; background:transparent; border:none; border-radius:0; box-shadow:none;`;
 
     const ultimaPasta = localStorage.getItem('sb_last_folder');
     const sugestao = new Date().toLocaleDateString('pt-BR').split('/').reverse().join('-');

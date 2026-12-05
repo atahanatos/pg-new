@@ -162,6 +162,11 @@
     transform: translateX(-50%);
     display: none;
 }
+/* Painel aberto fica por cima de tudo do site (fechado, volta ao z-index
+   baixo definido no JS, para o "carregando" do site cobrir a abinha). */
+#smartbus-controls.sb-aberto {
+    z-index: 999998 !important;
+}
 #smartbus-controls.sb-aberto #sb-painel {
     display: flex;
 }
