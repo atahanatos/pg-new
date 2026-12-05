@@ -200,7 +200,7 @@ function renderizarListaBilhetes(forcar) {
 }
 
 // Abre o PDF do bilhete no visualizador do próprio site, só para ver (não baixa).
-function verPdfDoBilhete(indice) {
+async function verPdfDoBilhete(indice) {
     if (processando || carregandoInfo) {
         alert('Espere o Prigia terminar o que está fazendo para abrir um bilhete.');
         return;
@@ -211,7 +211,23 @@ function verPdfDoBilhete(indice) {
     // Fecha o painel para ele não ficar por cima do PDF
     const painelTopo = document.getElementById('smartbus-controls');
     if (painelTopo) painelTopo.classList.remove('sb-aberto');
+
+    const chave = obterChaveCache(item);
+    const urlAnterior = obterUrlPdfAtual();
     item.click();
+
+    // Aproveita o PDF aberto para ler o nome do passageiro (não baixa nada)
+    const urlPdf = await esperarPDFCarregar(urlAnterior);
+    if (!urlPdf) return;
+    try {
+        const dadosPdf = await extrairDadosDoPDF(urlPdf);
+        if (dadosPdf.name && dadosPdf.name !== 'PASSAGEIRO') {
+            cacheNomes[chave] = dadosPdf.name;
+            salvarCacheNomes(cacheNomes);
+        }
+    } catch (e) {
+        console.warn('Prigia: não consegui ler o nome do PDF aberto', e);
+    }
 }
 
 // Verifica se existem PDFs novos na tela que ainda não foram baixados
@@ -743,10 +759,7 @@ function sufixoRepetido(item) {
 
 function obterChaveCache(item) {
     // Usa o texto original do item (sem o nome injetado) como chave
-    const textoOriginal = item.getAttribute('data-sb-texto-original') || item.innerText.trim();
-    if (!item.getAttribute('data-sb-texto-original')) {
-        item.setAttribute('data-sb-texto-original', textoOriginal);
-    }
+    const textoOriginal = obterTextoOriginalItem(item);
     return textoOriginal.replace(/[^a-zA-Z0-9\- :]/g, '').trim().replace(/:/g, '-') + sufixoRepetido(item);
 }
 
@@ -758,9 +771,25 @@ function gerenciarLabelNome(item, indexReal) {
     if (labelAntigo) labelAntigo.remove();
 }
 
+// Texto do item ("DABPe - 05/12/2026 17:28"), lido SEMPRE da tela.
+// Antes ficava guardado num atributo na primeira leitura; quando o site
+// reaproveitava a mesma linha para outro bilhete, o texto guardado ficava
+// velho e o bilhete perdia o nome. Memo curto só para não ler a tela
+// centenas de vezes no mesmo instante.
+let _memoTextos = new WeakMap();
+let _memoQuando = 0;
 function obterTextoOriginalItem(item) {
-    // Retorna o texto original do item, sem nomes de passageiro injetados
-    return item.getAttribute('data-sb-texto-original') || item.innerText.trim();
+    const agora = Date.now();
+    if (agora - _memoQuando > 100) { _memoTextos = new WeakMap(); _memoQuando = agora; }
+    let texto = _memoTextos.get(item);
+    if (texto === undefined) {
+        const labelAntigo = item.querySelector('.sb-passenger-name');
+        if (labelAntigo) labelAntigo.remove();
+        item.removeAttribute('data-sb-texto-original');
+        texto = item.innerText.trim();
+        _memoTextos.set(item, texto);
+    }
+    return texto;
 }
 
 function gerarChaveHistorico(item) {
@@ -770,7 +799,7 @@ function gerarChaveHistorico(item) {
 function atualizarLabelsNomes(menuContainer) {
     const items = Array.from(menuContainer.querySelectorAll('.spn-item'));
     items.forEach((item, indexReal) => {
-        if (item.innerText.includes('DABPe') || item.getAttribute('data-sb-texto-original')?.includes('DABPe')) {
+        if (obterTextoOriginalItem(item).includes('DABPe')) {
             gerenciarLabelNome(item, indexReal);
         }
     });
@@ -784,7 +813,7 @@ async function carregarInfoPassageiros(menuContainer) {
     const itensParaCarregar = [];
 
     items.forEach((item, indexReal) => {
-        const textoOriginal = item.getAttribute('data-sb-texto-original') || item.innerText.trim();
+        const textoOriginal = obterTextoOriginalItem(item);
         if (textoOriginal.includes('DABPe')) {
             const chave = obterChaveCache(item);
             if (!cacheNomes[chave]) {
@@ -1328,6 +1357,14 @@ function parseTicketData(text) {
 
         if (nameWords.length >= 2) {
             data.name = nameWords.slice(0, 6).join(' ');
+        }
+    }
+
+    // Estratégia 1b: "Passageiro: NOME COMPLETO RG/CPF/..." (layout novo do bilhete)
+    if (!data.name || data.name.length < 5) {
+        const aposPassageiro = text.match(/Passageiro:\s*([A-ZÀ-Ú][A-ZÀ-Ú ]+?)\s+(?:RG|CPF|CNH|PASSAPORTE|IDENTIDADE|CERTID|Documento|Tipo\s+de)\b/);
+        if (aposPassageiro && aposPassageiro[1].trim().split(/\s+/).length >= 2) {
+            data.name = aposPassageiro[1].trim().split(/\s+/).slice(0, 6).join(' ');
         }
     }
 
