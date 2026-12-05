@@ -16,7 +16,10 @@ const extensaoAtiva = true;
 localStorage.removeItem('sb_extensao_ativa');
 let usarPastaPersonalizada = localStorage.getItem('sb_usar_pasta') !== 'false';
 let autoDownloadAtivo = localStorage.getItem('sb_auto_download') === 'true';
-let mostrarInfoAtivo = localStorage.getItem('sb_mostrar_info') === 'true';
+// O botão "Nomes dos Passageiros" foi removido: os nomes vêm de quando o
+// bilhete é baixado ou aberto pelo painel. Nada abre PDFs sozinho só para ler nome.
+const mostrarInfoAtivo = false;
+localStorage.removeItem('sb_mostrar_info');
 let carregandoInfo = false;
 
 // Cache de nomes de passageiros (chave = texto do item, valor = nome)
@@ -400,20 +403,6 @@ function criarPainelTopo(menuContainer) {
                 </div>
             </div>
 
-            <div style="height:1px; background-color:#ebebf0; width:100%; margin: 6px 0;"></div>
-
-            <!-- Mostrar Informações -->
-            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8f8fc; padding:14px; border-radius:10px; border:1px solid #ebebf0; transition:all 0.2s ease;">
-                <div style="display:flex; flex-direction:column; gap:2px;">
-                    <span style="font-size:13px; font-weight:500; color:#111;">Nomes dos Passageiros</span>
-                    <span style="font-size:11px; color:#666;" id="sb-info-desc">
-                        ${mostrarInfoAtivo ? 'Lendo o nome dos bilhetes novos' : 'Nome só aparece depois de baixar'}
-                    </span>
-                </div>
-                <div class="sb-toggle-switch ${mostrarInfoAtivo ? 'active' : ''}" id="sb-toggle-info">
-                    <div class="sb-toggle-slider"></div>
-                </div>
-            </div>
 
         </div>
         </div><!-- /sb-aba-download -->
@@ -556,29 +545,6 @@ function criarPainelTopo(menuContainer) {
         }
     });
 
-    div.querySelector('#sb-toggle-info').addEventListener('click', () => {
-        mostrarInfoAtivo = !mostrarInfoAtivo;
-        localStorage.setItem('sb_mostrar_info', mostrarInfoAtivo);
-
-        const toggle = div.querySelector('#sb-toggle-info');
-        const infoDesc = div.querySelector('#sb-info-desc');
-
-        toggle.classList.toggle('active', mostrarInfoAtivo);
-        infoDesc.textContent = mostrarInfoAtivo ? 'Lendo o nome dos bilhetes novos' : 'Nome só aparece depois de baixar';
-
-        if (mostrarInfoAtivo) {
-            const menu = document.querySelector('.master-print-detail');
-            if (menu && menu.style.display !== 'none') {
-                atualizarLabelsNomes(menu);
-                carregarInfoPassageiros(menu);
-            }
-        } else {
-            // Esconde todos os labels de nome
-            document.querySelectorAll('.sb-passenger-name').forEach(el => {
-                el.style.display = 'none';
-            });
-        }
-    });
 
     const btnLimparHistorico = div.querySelector('#sb-limpar-historico');
     if (btnLimparHistorico) {
