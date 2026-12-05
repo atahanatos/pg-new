@@ -80,6 +80,15 @@ setInterval(() => {
     if (!document.getElementById('smartbus-controls') && document.querySelector('.header-menu-areas')) {
         criarPainelTopo(menu);
     }
+    // Fora do sistema (tela de login, depois de sair) o cabeçalho do site some:
+    // esconde a abinha e fecha o painel até logar de novo.
+    const painelLogado = document.getElementById('smartbus-controls');
+    if (painelLogado) {
+        const cabecalho = document.querySelector('.header-menu-areas');
+        const logado = !!(cabecalho && cabecalho.getClientRects().length);
+        if (!logado) painelLogado.classList.remove('sb-aberto');
+        painelLogado.style.display = logado ? '' : 'none';
+    }
 
     if (!extensaoAtiva) {
         const painelExistente = document.getElementById('smartbus-controls');
