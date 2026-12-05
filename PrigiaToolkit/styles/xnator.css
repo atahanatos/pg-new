@@ -1,0 +1,24 @@
+/* Mostra "X" nas poltronas ocupadas SÓ PELO VISUAL.
+   O número original continua no HTML do site (escondido com font-size: 0),
+   então o Angular nunca perde o controle do texto: se a poltrona for liberada,
+   a classe item-* sai e o número volta a aparecer sozinho. */
+.default-seat.item-confirmed .seat-number,
+.default-seat.item-sold .seat-number,
+.default-seat.item-reserved .seat-number,
+.default-seat.item-unavailable .seat-number,
+.default-seat.item-occupied .seat-number,
+.default-seat.item-locked .seat-number {
+    font-size: 0 !important;
+}
+
+.default-seat.item-confirmed .seat-number::after,
+.default-seat.item-sold .seat-number::after,
+.default-seat.item-reserved .seat-number::after,
+.default-seat.item-unavailable .seat-number::after,
+.default-seat.item-occupied .seat-number::after,
+.default-seat.item-locked .seat-number::after {
+    content: "X";
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 15px;
+    font-weight: 700;
+}

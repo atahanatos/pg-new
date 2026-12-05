@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Horários - BACABAL → FORTALEZA</title>
+    <style>
+        @page {
+            size: 80mm auto;
+            margin: 2mm;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-weight: 900;
+            width: 76mm;
+            color: #000;
+            background: #fff;
+        }
+        .header {
+            text-align: center;
+            padding: 2px 0 6px;
+            border-bottom: 3px solid #000;
+        }
+        .header h1 { font-size: 22px; font-weight: 900; }
+        .header .rota { font-size: 17px; margin-top: 2px; }
+        .header .data { font-size: 16px; margin-top: 2px; }
+        .viagem {
+            padding: 6px 0;
+            border-bottom: 2px solid #000;
+        }
+        .viagem:last-child { border-bottom: 3px solid #000; }
+        .linha {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .hora { font-size: 22px; white-space: nowrap; }
+        .classe { flex: 1; font-size: 11px; min-width: 0; }
+        .preco { font-size: 16px; white-space: nowrap; }
+        .chega { font-size: 14px; margin-top: 2px; }
+        .footer {
+            text-align: center;
+            padding: 8px 0 4px;
+            font-size: 18px;
+        }
+        @media screen {
+            body {
+                margin: 20px auto;
+                outline: 1px solid #ccc;
+                outline-offset: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>HORÁRIOS</h1>
+        <div class="rota">BACABAL → FORTALEZA</div>
+        <div class="data">segunda-feira, 27/04/2026</div>
+    </div>
+
+    <div class="lista">
+        
+            <div class="viagem">
+                <div class="linha">
+                    <span class="hora">01:57</span>
+                    <span class="classe">SEMI LEITO</span>
+                    <span class="preco">R$ 276,00</span>
+                </div>
+                <div class="chega">chega 21:12 do dia seguinte</div>
+            </div>
+        
+            <div class="viagem">
+                <div class="linha">
+                    <span class="hora">18:11</span>
+                    <span class="classe">LEITO</span>
+                    <span class="preco">R$ 315,00</span>
+                </div>
+                <div class="chega">chega 12:14 do dia seguinte</div>
+            </div>
+        
+            <div class="viagem">
+                <div class="linha">
+                    <span class="hora">22:50</span>
+                    <span class="classe">CONVENCIONAL</span>
+                    <span class="preco">LOTADO</span>
+                </div>
+                <div class="chega">chega 16:38 do dia seguinte</div>
+            </div>
+        
+    </div>
+
+    <div class="footer">(99) 9 8106-7497</div>
+
+    <script>
+        
+    </script>
+</body>
+</html>
