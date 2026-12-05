@@ -150,8 +150,15 @@ function renderizarListaBilhetes(forcar) {
 
     lista.innerHTML = '';
     dados.forEach(d => {
-        const linha = document.createElement('label');
+        // <div> e não <label>: o CSS do site mexe em todo <label> (margem, fonte)
+        // e bagunçava a lista. Caixinha = marcar; resto da linha = ver o PDF.
+        const linha = document.createElement('div');
         linha.className = 'sb-bilhete' + (d.marcado ? ' sb-marcado' : '');
+        linha.title = 'Clique para ver o PDF (sem baixar)';
+        linha.addEventListener('click', (e) => {
+            if (e.target === chk) return;
+            verPdfDoBilhete(d.indice);
+        });
 
         const chk = document.createElement('input');
         chk.type = 'checkbox';
@@ -184,8 +191,27 @@ function renderizarListaBilhetes(forcar) {
             tag.textContent = '✓ baixado';
             linha.append(tag);
         }
+        const olho = document.createElement('span');
+        olho.className = 'sb-bilhete-ver';
+        olho.textContent = '👁';
+        linha.append(olho);
         lista.append(linha);
     });
+}
+
+// Abre o PDF do bilhete no visualizador do próprio site, só para ver (não baixa).
+function verPdfDoBilhete(indice) {
+    if (processando || carregandoInfo) {
+        alert('Espere o Prigia terminar o que está fazendo para abrir um bilhete.');
+        return;
+    }
+    const menu = document.querySelector('.master-print-detail');
+    const item = menu && menu.querySelectorAll('.spn-item')[indice];
+    if (!item) return;
+    // Fecha o painel para ele não ficar por cima do PDF
+    const painelTopo = document.getElementById('smartbus-controls');
+    if (painelTopo) painelTopo.classList.remove('sb-aberto');
+    item.click();
 }
 
 // Verifica se existem PDFs novos na tela que ainda não foram baixados
@@ -698,13 +724,30 @@ function injetarCaixinhas(menuContainer) {
     });
 }
 
+// Dois bilhetes impressos no MESMO minuto têm o mesmo texto ("DABPe - 05/12/2026 16:30"),
+// então só o texto não basta para diferenciar (um passageiro "herdava" o nome do outro).
+// Numera as repetições contando de BAIXO para cima (a lista põe os novos no topo,
+// então os de baixo não mudam de número quando chega bilhete novo).
+// O mais antigo fica sem sufixo, igual era antes (não perde cache/histórico salvo).
+function sufixoRepetido(item) {
+    const texto = obterTextoOriginalItem(item);
+    const todos = Array.from(document.querySelectorAll('.spn-item'));
+    const pos = todos.indexOf(item);
+    if (pos < 0) return '';
+    let abaixo = 0;
+    for (let j = pos + 1; j < todos.length; j++) {
+        if (obterTextoOriginalItem(todos[j]) === texto) abaixo++;
+    }
+    return abaixo ? ' (' + (abaixo + 1) + ')' : '';
+}
+
 function obterChaveCache(item) {
     // Usa o texto original do item (sem o nome injetado) como chave
     const textoOriginal = item.getAttribute('data-sb-texto-original') || item.innerText.trim();
     if (!item.getAttribute('data-sb-texto-original')) {
         item.setAttribute('data-sb-texto-original', textoOriginal);
     }
-    return textoOriginal.replace(/[^a-zA-Z0-9\- :]/g, '').trim().replace(/:/g, '-');
+    return textoOriginal.replace(/[^a-zA-Z0-9\- :]/g, '').trim().replace(/:/g, '-') + sufixoRepetido(item);
 }
 
 function gerenciarLabelNome(item, indexReal) {
@@ -744,7 +787,7 @@ function obterTextoOriginalItem(item) {
 }
 
 function gerarChaveHistorico(item) {
-    return obterTextoOriginalItem(item).replace(/[^a-zA-Z0-9\- :]/g, '').trim().replace(/:/g, '-');
+    return obterTextoOriginalItem(item).replace(/[^a-zA-Z0-9\- :]/g, '').trim().replace(/:/g, '-') + sufixoRepetido(item);
 }
 
 function atualizarLabelsNomes(menuContainer) {
